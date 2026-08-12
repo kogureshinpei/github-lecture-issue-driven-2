@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Week09 POSSE課題 - ユーザー登録フォーム</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+
+  <!-- フォームカード -->
+  <div class="bg-white w-full max-w-md rounded-2xl shadow-lg border border-slate-200 p-6 md:p-8">
+    <h1 class="text-2xl font-bold text-slate-800 mb-6 text-center">新規ユーザー登録</h1>
+
+    <!-- 
+      【要件チェックポイント】
+      - form タグで全体を囲む
+      - novalidate 属性でブラウザデフォルトの吹き出しエラーを停止（JSでエラー制御するため）
+    -->
+    <form id="signupForm" class="space-y-5" novalidate>
+      
+      <!-- 名前入力欄 -->
+      <div>
+        <label for="username" class="block text-sm font-semibold text-slate-700 mb-1">
+          お名前 <span class="text-xs text-red-500">※必須</span>
+        </label>
+        <input 
+          type="text" 
+          id="username" 
+          name="username"
+          required
+          class="w-full border border-slate-300 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+          placeholder="山田 太郎"
+        >
+        <!-- 個別エラー表示領域（必要に応じて利用） -->
+        <p id="error-username" class="text-xs text-red-500 mt-1 hidden"></p>
+      </div>
+
+      <!-- メールアドレス入力欄 -->
+      <div>
+        <label for="email" class="block text-sm font-semibold text-slate-700 mb-1">
+          メールアドレス <span class="text-xs text-red-500">※必須</span>
+        </label>
+        <input 
+          type="email" 
+          id="email" 
+          name="email"
+          required
+          class="w-full border border-slate-300 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+          placeholder="example@posse.com"
+        >
+        <p id="error-email" class="text-xs text-red-500 mt-1 hidden"></p>
+      </div>
+
+      <!-- パスワード入力欄 -->
+      <div>
+        <label for="password" class="block text-sm font-semibold text-slate-700 mb-1">
+          パスワード（8文字以上） <span class="text-xs text-red-500">※必須</span>
+        </label>
+        <input 
+          type="password" 
+          id="password" 
+          name="password"
+          required
+          minlength="8"
+          class="w-full border border-slate-300 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+          placeholder="••••••••"
+        >
+        <p id="error-password" class="text-xs text-red-500 mt-1 hidden"></p>
+      </div>
+
+      <!-- 利用規約同意チェックボックス -->
+      <div class="pt-2">
+        <div class="flex items-center gap-2">
+          <input 
+            type="checkbox" 
+            id="terms" 
+            name="terms"
+            required
+            class="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500"
+          >
+          <label for="terms" class="text-sm text-slate-700 select-none cursor-pointer">
+            <a href="#" class="text-blue-600 hover:underline">利用規約</a> に同意する
+          </label>
+        </div>
+        <p id="error-terms" class="text-xs text-red-500 mt-1 hidden"></p>
+      </div>
+
+      <!-- 全体フィードバックメッセージ（1件まとめ表示用） -->
+      <div id="statusMessage" class="hidden rounded-lg p-3 text-sm font-medium"></div>
+
+      <!-- 送信ボタン -->
+      <button 
+        type="submit" 
+        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-lg shadow transition duration-150 active:scale-[0.99]"
+      >
+        登録する
+      </button>
+
+    </form>
+  </div>
+
+  <!-- JavaScript領域 -->
+  <script>
+    const form = document.getElementById('signupForm');
+    const statusMessage = document.getElementById('statusMessage');
+
+    form.addEventListener('submit', (event) => {
+      // 1. デフォルトの送信挙動（ページ再読み込み）をストップする
+      event.preventDefault();
+
+      // 2. 各入力項目から値を取得
+      // - テキスト系: .value（前後の余白は .trim() で削除）
+      // - パスワード: スペースも意味を持つ場合があるため .trim() なしの .value
+      // - チェックボックス: .checked (boolean: true/false)
+      const username = document.getElementById('username').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const isTermsAgreed = document.getElementById('terms').checked;
+
+      // 3. バリデーション処理（1件目のエラーを見つけたら処理を中断して表示する設計）
+      
+      // (1) お名前の必須チェック
+      if (username === "") {
+        showError("お名前を入力してください");
+        return; // 途中で終了
+      }
+
+      // (2) メールアドレスの必須チェック
+      if (email === "") {
+        showError("メールアドレスを入力してください");
+        return;
+      }
+
+      // 【発展・任意】メールアドレスの簡単なフォーマットチェック
+      if (!email.includes("@")) {
+        showError("有効なメールアドレスの形式で入力してください");
+        return;
+      }
+
+      // (3) パスワードの文字数チェック（8文字以上）
+      if (password.length < 8) {
+        showError("パスワードは8文字以上で入力してください");
+        return;
+      }
+
+      // (4) 利用規約の同意チェック
+      if (!isTermsAgreed) {
+        showError("利用規約への同意が必要です");
+        return;
+      }
+
+      // 4. すべてのバリデーションを通過した場合（成功処理）
+      showSuccess(`登録が完了しました！ようこそ、${username}さん。`);
+    });
+
+    /**
+     * エラーメッセージ表示用の共通関数
+     */
+    function showError(message) {
+      statusMessage.textContent = message;
+      statusMessage.className = "rounded-lg p-3 text-sm font-medium bg-red-50 text-red-600 border border-red-200 block";
+    }
+
+    /**
+     * 成功メッセージ表示用の共通関数
+     */
+    function showSuccess(message) {
+      statusMessage.textContent = message;
+      statusMessage.className = "rounded-lg p-3 text-sm font-medium bg-green-50 text-green-700 border border-green-200 block";
+      
+      // 必要に応じてフォームをリセット
+      // form.reset();
+    }
+  </script>
+</body>
+</html>
